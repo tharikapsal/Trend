@@ -1,91 +1,110 @@
-DevOps Practice Project – Dist Directory
+Trendify – DevOps Application Deployment
 
-This repository contains the production-ready build files (dist folder) for DevOps practice and deployment exercises.
+Project Overview
 
-It is intentionally structured to help learners focus on CI/CD pipelines, hosting, containerization, and infrastructure setup rather than application development.
+Trendify is a React-based shopping application provided as a pre-built production bundle. This project focuses on deploying the application using DevOps tools and practices.
 
-📁 What This Repository Contains
+Application Details
 
-dist/ – Compiled and production-ready static files
+- Application: Trendify
+- Web server: Nginx
+- Containerization: Docker
+- Application port: 3000
+- Deployment type: Static production build
 
-HTML
+Project Structure
 
-CSS
+Trend/
+├── dist/
+├── screenshots/
+├── Dockerfile
+├── nginx.conf
+├── .dockerignore
+└── README.md
 
-JavaScript
+Docker Configuration
 
-Assets (images, fonts, etc.)
+The application is containerized using Docker and served through Nginx.
 
-These files are ready to deploy to:
+The Dockerfile:
 
-Web servers (Nginx / Apache)
+- Uses "nginx:alpine" as the base image.
+- Copies production files from "dist/".
+- Copies the custom Nginx configuration.
+- Exposes port 3000.
 
-Cloud platforms (AWS S3, Azure Blob, GCP Storage)
+Run the Application Locally
 
-Containerized environments (Docker + Nginx)
+Build the Docker image:
 
-Kubernetes clusters
+docker build -t trendify-app:v1 .
 
-CI/CD pipeline demonstrations
+Run the container:
 
-🎯 Purpose of This Repository
+docker run -d --name trendify-app -p 3000:3000 trendify-app:v1
 
-This repository is designed for:
+Open the application:
 
-DevOps beginners
+http://localhost:3000
 
-CI/CD practice
+Docker Hub
 
-Deployment pipeline testing
+Docker Hub repository:
 
-Docker & Kubernetes deployment exercises
+https://hub.docker.com/r/tharikapsal/trendify-app
 
-Web server configuration practice
+Published image:
 
-Reverse proxy and load balancer setup
+tharikapsal/trendify-app:v1
 
-The goal is to simulate real-world deployment scenarios using already built application files.
+Pull the image:
 
-❓ Why is there NO package.json?
+docker pull tharikapsal/trendify-app:v1
 
-You may notice that this repository does not include:
+Screenshots
 
-package.json
+The "screenshots/" directory contains evidence of the completed stages:
 
-node_modules
+1. Docker image build.
+2. Trendify application running locally.
+3. Docker Hub repository.
+4. Successful Docker image push.
 
-Source code (src/)
+DevOps Technologies
 
-Build tools configuration
+- Git and GitHub
+- Docker
+- Nginx
+- Docker Hub
+- Terraform (planned)
+- AWS (planned)
+- Kubernetes (planned)
+- Jenkins CI/CD (planned)
+- Monitoring (planned)
 
-✅ Reason:
+Project Status
 
-This repository only contains the final production build output (dist), not the development source code.
+Completed
 
-In a typical project:
+- Dockerfile configuration.
+- Custom Nginx configuration.
+- Local Docker image build.
+- Local application deployment on port 3000.
+- Docker Hub repository creation.
+- Docker image push.
+- GitHub version control and screenshot uploads.
 
-Developers write source code.
+Pending
 
-The project is built using tools like:
+- Terraform infrastructure provisioning.
+- AWS infrastructure setup.
+- Kubernetes deployment.
+- Jenkins CI/CD pipeline.
+- GitHub webhook integration.
+- Monitoring configuration.
 
-Node.js
+Important Note
 
-Webpack
+This repository contains pre-built production files in the "dist/" directory. The original React source code and "package.json" are not included.
 
-Vite
-
-React (or other frameworks)
-
-A dist/ folder is generated.
-
-Only the production build is deployed to servers.
-
-This repository represents step 4 only.
-
-Since this is already the compiled output:
-
-No dependencies are required
-
-No build process is required
-
-No package.json is needed
+This project is intended for DevOps deployment and automation practice.
