@@ -179,3 +179,131 @@ resource "aws_route_table_association" "trendify_private_rta_2" {
   subnet_id      = aws_subnet.trendify_private_subnet_2.id
   route_table_id = aws_route_table.trendify_private_rt.id
 }
+# Jenkins EC2 Security Group
+resource "aws_security_group" "jenkins_sg" {
+  name        = "Trendify-Jenkins-SG"
+  description = "Security group for Jenkins EC2"
+  vpc_id      = aws_vpc.trendify_vpc.id
+
+  ingress {
+    description = "SSH access"
+    from_port   = 22
+    to_port     = 22
+    protocol    = "tcp"
+    cidr_blocks = ["106.195.34.228/32"]
+  }
+
+  ingress {
+    description = "Jenkins web interface"
+    from_port   = 8080
+    to_port     = 8080
+    protocol    = "tcp"
+    cidr_blocks = ["106.195.34.228/32"]
+  }
+
+  egress {
+    from_port   = 0
+    to_port     = 0
+    protocol    = "-1"
+    cidr_blocks = ["0.0.0.0/0"]
+  }
+
+  tags = {
+    Name        = "Trendify-Jenkins-SG"
+    Environment = "Project-2"
+  }
+}
+# Jenkins EC2 IAM Role
+resource "aws_iam_role" "jenkins_ec2_role" {
+  name = "Trendify-Jenkins-EC2-Role"
+
+  assume_role_policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [{
+      Effect = "Allow"
+      Principal = {
+        Service = "ec2.amazonaws.com"
+      }
+      Action = "sts:AssumeRole"
+    }]
+  })
+
+  tags = {
+    Name        = "Trendify-Jenkins-EC2-Role"
+    Environment = "Project-2"
+  }
+}
+
+# Allow Jenkins EC2 to use AWS Systems Manager
+resource "aws_iam_role_policy_attachment" "jenkins_ssm_policy" {
+  role       = aws_iam_role.jenkins_ec2_role.name
+  policy_arn = "arn:aws:iam::aws:policy/AmazonSSMManagedInstanceCore"
+}
+# Jenkins EC2 Instance Profile
+resource "aws_iam_instance_profile" "jenkins_instance_profile" {
+  name = "Trendify-Jenkins-Instance-Profile"
+  role = aws_iam_role.jenkins_ec2_role.name
+
+  tags = {
+    Name        = "Trendify-Jenkins-Instance-Profile"
+    Environment = "Project-2"
+  }
+}
+# Find the latest Ubuntu 24.04 LTS AMI
+data "aws_ami" "ubuntu" {
+  most_recent = true
+  owners      = ["099720109477"]
+
+  filter {
+    name   = "name"
+    values = ["ubuntu/images/hvm-ssd-gp3/ubuntu-noble-24.04-amd64-server-*"]
+  }
+
+  filter {
+    name   = "virtualization-type"
+    values = ["hvm"]
+  }
+
+  filter {
+    name   = "architecture"
+    values = ["x86_64"]
+  }
+}
+# Jenkins EC2 Instance
+resource "aws_instance" "jenkins_server" {
+  ami                    = data.aws_ami.ubuntu.id
+  instance_type          = "t3.medium"
+  subnet_id              = aws_subnet.trendify_public_subnet.id
+  vpc_security_group_ids = [aws_security_group.jenkins_sg.id]
+  iam_instance_profile   = aws_iam_instance_profile.jenkins_instance_profile.name
+
+  associate_public_ip_address = true
+  user_data                   = <<-EOF
+  #!/bin/bash
+  apt-get update -y
+  apt-get install -y fontconfig openjdk-21-jre
+
+  install -d -m 0755 /etc/apt/keyrings
+  wget -O /etc/apt/keyrings/jenkins-keyring.asc \
+    https://pkg.jenkins.io/debian-stable/jenkins.io-2023.key
+
+  echo "deb [signed-by=/etc/apt/keyrings/jenkins-keyring.asc] https://pkg.jenkins.io/debian-stable binary/" \
+    > /etc/apt/sources.list.d/jenkins.list
+
+  apt-get update -y
+  apt-get install -y jenkins
+  systemctl enable jenkins
+  systemctl start jenkins
+EOF
+
+  root_block_device {
+    volume_size = 20
+    volume_type = "gp3"
+    encrypted   = true
+  }
+
+  tags = {
+    Name        = "Trendify-Jenkins-Server"
+    Environment = "Project-2"
+  }
+}
