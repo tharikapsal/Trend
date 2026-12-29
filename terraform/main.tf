@@ -10,7 +10,7 @@ terraform {
 }
 
 provider "aws" {
-  region = "ap-south-1"
+  region = "ap-southeast-2"
 }
 
 # Create VPC
@@ -29,7 +29,7 @@ resource "aws_vpc" "trendify_vpc" {
 resource "aws_subnet" "trendify_public_subnet" {
   vpc_id                  = aws_vpc.trendify_vpc.id
   cidr_block              = "10.0.1.0/24"
-  availability_zone       = "ap-south-1a"
+  availability_zone       = "ap-southeast-2a"
   map_public_ip_on_launch = true
 
   tags = {
@@ -64,7 +64,7 @@ resource "aws_route_table_association" "trendify_public_rta" {
 resource "aws_subnet" "trendify_public_subnet_2" {
   vpc_id                  = aws_vpc.trendify_vpc.id
   cidr_block              = "10.0.2.0/24"
-  availability_zone       = "ap-south-1b"
+  availability_zone       = "ap-southeast-2b"
   map_public_ip_on_launch = true
 
   tags = {
@@ -144,7 +144,7 @@ resource "aws_security_group" "trendify_eks_sg" {
 resource "aws_subnet" "trendify_private_subnet_1" {
   vpc_id                  = aws_vpc.trendify_vpc.id
   cidr_block              = "10.0.11.0/24"
-  availability_zone       = "ap-south-1a"
+  availability_zone       = "ap-southeast-2a"
   map_public_ip_on_launch = false
 
   tags = {
@@ -155,7 +155,7 @@ resource "aws_subnet" "trendify_private_subnet_1" {
 resource "aws_subnet" "trendify_private_subnet_2" {
   vpc_id                  = aws_vpc.trendify_vpc.id
   cidr_block              = "10.0.12.0/24"
-  availability_zone       = "ap-south-1b"
+  availability_zone       = "ap-southeast-2b"
   map_public_ip_on_launch = false
 
   tags = {
@@ -304,6 +304,60 @@ EOF
 
   tags = {
     Name        = "Trendify-Jenkins-Server"
+    Environment = "Project-2"
+  }
+}
+# EKS Cluster
+resource "aws_eks_cluster" "trendify_eks" {
+  name     = "trendify-eks"
+  role_arn = aws_iam_role.trendify_eks_cluster_role.arn
+
+  vpc_config {
+    subnet_ids = [
+      aws_subnet.trendify_public_subnet.id,
+      aws_subnet.trendify_public_subnet_2.id,
+      aws_subnet.trendify_private_subnet_1.id,
+      aws_subnet.trendify_private_subnet_2.id
+    ]
+
+    endpoint_public_access  = true
+    endpoint_private_access = true
+  }
+
+  depends_on = [
+    aws_iam_role_policy_attachment.trendify_eks_cluster_policy
+  ]
+
+  tags = {
+    Environment = "Project-2"
+  }
+}
+# EKS Managed Node Group
+resource "aws_eks_node_group" "trendify_nodes" {
+  cluster_name    = aws_eks_cluster.trendify_eks.name
+  node_group_name = "trendify-node-group"
+  node_role_arn   = aws_iam_role.trendify_eks_node_role.arn
+
+  subnet_ids = [
+    aws_subnet.trendify_public_subnet.id,
+    aws_subnet.trendify_public_subnet_2.id
+  ]
+
+  instance_types = ["t3.small"]
+
+  scaling_config {
+    desired_size = 2
+    max_size     = 2
+    min_size     = 1
+  }
+
+  depends_on = [
+    aws_iam_role_policy_attachment.trendify_worker_node_policy,
+    aws_iam_role_policy_attachment.trendify_cni_policy,
+    aws_iam_role_policy_attachment.trendify_ecr_policy
+  ]
+
+  tags = {
     Environment = "Project-2"
   }
 }
