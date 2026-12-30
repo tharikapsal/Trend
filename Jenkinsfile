@@ -8,30 +8,49 @@ pipeline {
     stages {
         stage('Checkout') {
             steps {
-                git branch: 'main',
-                    url: 'https://github.com/tharikapsal/Trend.git'
+                checkout scm
             }
         }
 
-        stage('Verify Docker Image') {
+        stage('Build Docker Image') {
             steps {
-                sh 'docker pull $DOCKER_IMAGE'
+                sh 'docker build -t $DOCKER_IMAGE .'
             }
         }
 
-        stage('Build Deployment Package') {
+        stage('Login to Docker Hub') {
             steps {
-                echo 'Trendify Docker image is ready for Kubernetes deployment.'
+                withCredentials([usernamePassword(
+                    credentialsId: 'dockerhub-credentials',
+                    usernameVariable: 'DOCKER_USER',
+                    passwordVariable: 'DOCKER_PASS'
+                )]) {
+                    sh '''
+                        echo "$DOCKER_PASS" | docker login -u "$DOCKER_USER" --password-stdin
+                    '''
+                }
+            }
+        }
+
+        stage('Push Docker Image') {
+            steps {
+                sh 'docker push $DOCKER_IMAGE'
+            }
+        }
+
+        stage('Logout from Docker Hub') {
+            steps {
+                sh 'docker logout'
             }
         }
     }
 
     post {
         success {
-            echo 'Trendify CI/CD preparation completed successfully!'
+            echo 'Trendify Docker image built and pushed successfully!'
         }
         failure {
-            echo 'Pipeline failed. Check the Jenkins console output.'
+            echo 'Pipeline failed. Check the console output.'
         }
     }
 }
