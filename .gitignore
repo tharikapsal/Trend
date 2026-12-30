@@ -14,3 +14,10 @@
 # OS files
 .DS_Store
 Thumbs.db
+# Terraform temporary files and backups
+*.tfplan
+*.plan
+*.backup
+*.deb
+plan.json
+plan.txt

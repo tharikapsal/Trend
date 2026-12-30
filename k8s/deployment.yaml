@@ -1,0 +1,22 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: trendify
+  labels:
+    app: trendify
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: trendify
+  template:
+    metadata:
+      labels:
+        app: trendify
+    spec:
+      containers:
+        - name: trendify
+          image: tharikapsal/trendify-app:v1
+          imagePullPolicy: Always
+          ports:
+            - containerPort: 3000
